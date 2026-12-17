@@ -1,58 +1,73 @@
 erDiagram
-    PROCESS_MODEL ||--o{ NODE : contains
-    PROCESS_MODEL ||--o{ MATERIAL_EDGE : contains
-    PROCESS_MODEL ||--o{ INFO_SIGNAL : contains
-    PROCESS_MODEL ||--|| SCENARIO_SETTINGS : configures
-    PROCESS_MODEL ||--o{ SCENARIO_RESULT : produces
-    NODE ||--o{ MATERIAL_EDGE : source_or_target
-    NODE ||--o{ EVIDENCE_REFERENCE : supported_by
-    SCENARIO_RESULT ||--o{ OPERATION_RESULT : includes
-    NODE ||--o{ OPERATION_RESULT : references
-    PROCESS_MODEL {
-        string id PK
-        string name
-        string product
-        string status
-        int schema_version
+    USERS ||--o{ AUTH_SESSIONS : has
+    USERS ||--o{ ASSISTANT_CONVERSATIONS : owns
+    USERS ||--o{ ASSISTANT_MESSAGES : authors
+    ASSISTANT_CONVERSATIONS ||--o{ ASSISTANT_MESSAGES : contains
+
+    USERS {
+        INTEGER id PK
+        TEXT full_name
+        TEXT username UK
+        TEXT email UK
+        TEXT role
+        TEXT production_area
+        TEXT password_hash
+        INTEGER is_active
+        INTEGER must_change_password
+        INTEGER failed_attempts
+        REAL locked_until
+        TEXT created_at
+        TEXT last_login_at
+        TEXT password_changed_at
     }
-    NODE {
-        string id PK
-        string name
-        string kind
-        float cycle_s
-        int workers
-        float defect_pct
-        string cycle_basis
+    AUTH_SESSIONS {
+        TEXT token_hash PK
+        INTEGER user_id FK
+        TEXT csrf_hash
+        TEXT created_at
+        REAL expires_at
+        TEXT last_seen_at
+        TEXT demo_role
     }
-    MATERIAL_EDGE {
-        string from FK
-        string to FK
-        string verification
-        string category
+    AUDIT_LOG {
+        INTEGER id PK
+        INTEGER user_id "nullable; no FK constraint"
+        TEXT username
+        TEXT action
+        TEXT object_type
+        TEXT object_id
+        TEXT result
+        TEXT details
+        TEXT created_at
     }
-    INFO_SIGNAL {
-        string from
-        string to
-        string message
+    PROJECTS {
+        TEXT id PK
+        TEXT name
+        TEXT product
+        TEXT payload "JSON text"
+        TEXT created_at
+        TEXT updated_at
     }
-    SCENARIO_SETTINGS {
-        int shift_s
-        int takt_s
-        int transport_batch
-        float travel_s
+    WORKSPACE {
+        INTEGER id PK "singleton; CHECK id=1"
+        TEXT payload "JSON text; legacy workspace"
+        TEXT updated_at
     }
-    EVIDENCE_REFERENCE {
-        string document
-        string page
-        string status
+    ASSISTANT_CONVERSATIONS {
+        TEXT id PK
+        INTEGER user_id FK
+        TEXT project_id "no FK constraint"
+        TEXT title
+        TEXT created_at
+        TEXT updated_at
+        TEXT scope_role
+        TEXT scope_area
     }
-    SCENARIO_RESULT {
-        int accepted
-        float throughput_units_hour
-        float theoretical_critical_path_s
-    }
-    OPERATION_RESULT {
-        int completed
-        float utilization_pct
-        float capacity_units_hour
+    ASSISTANT_MESSAGES {
+        INTEGER id PK
+        TEXT conversation_id FK
+        INTEGER user_id FK
+        TEXT role
+        TEXT content
+        TEXT created_at
     }

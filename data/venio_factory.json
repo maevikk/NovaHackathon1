@@ -310,7 +310,7 @@
       "from": "qc",
       "to": "client",
       "category": "handoff",
-      "verification": "documented_control",
+      "verification": "requires_expert_confirmation",
       "evidence": "Гипотеза по последовательности подсборок из рабочих стандартов, требует сверки на ФП"
     }
   ],

@@ -1,10 +1,11 @@
-"""Regression tests for layout independence, provenance and AND-joins."""
+"""Регрессионные тесты независимости визуальной раскладки, происхождения данных и соединений AND-join."""
 import copy
 import json
 import unittest
 from pathlib import Path
 from backend.engine import simulate
 from backend.model import validate, ModelError
+from backend.server import validate_workspace
 
 DATA=Path(__file__).parents[1]/'data'
 BASE=json.loads((DATA/'venio_factory.json').read_text('utf8'))
@@ -51,15 +52,64 @@ class EditorInvariantTests(unittest.TestCase):
         settings.update(shift_s=200,target_units=4,release_units=4,takt_s=50,transport_batch=1,seed=1)
         m=dict(id='independent-example',status='synthetic_demo',name='Тест',nodes=nodes,edges=edges,settings=settings)
         r=simulate(m)
-        # For this reproducible random seed, A scraps lots 0 and 2.
-        # The old engine could combine a remaining A lot with the wrong B lot.
-        self.assertEqual(r['accepted_lot_ids'],[1,3])
-        self.assertEqual(r['accepted'],2)
+        # При этом воспроизводимом начальном значении генератора для изделия A списываются партии 0 и 2.
+        # Прежний движок мог объединить оставшуюся партию A с неподходящей партией B.
+        self.assertEqual(r['presented_lot_ids'],[1,3])
+        self.assertEqual(r['presented'],2)
         self.assertEqual(r['scrap_simulated'],2)
+        self.assertNotIn('rejected',r)
 
     def test_no_financial_figure_when_inputs_missing(self):
         result=simulate(BASE)
         self.assertEqual(result['financial']['status'],'insufficient_data')
         self.assertIsNone(result['financial']['profit'])
+
+    def test_actual_shift_output_must_be_a_nonnegative_integer(self):
+        def payload(value):
+            return {'model':BASE,'baseline':BASE,'tools':{'actuals':{'units':value}}}
+        for value in (None,0,10,10000):
+            validate_workspace(payload(value))
+        for value in (-1,1.5,True,10001):
+            with self.subTest(value=value),self.assertRaisesRegex(ModelError,'целое число от 0 до 10000'):
+                validate_workspace(payload(value))
+
+    def test_actual_customer_counts_are_separate_and_require_a_valid_denominator(self):
+        value={'model':BASE,'baseline':BASE,'tools':{'actuals':{'presented_units':8,'accepted_units':6,'rejected_units':1}}}
+        validate_workspace(value)
+        value['tools']['actuals']['accepted_units']=9
+        with self.assertRaisesRegex(ModelError,'не может превышать фактически предъявленное'):
+            validate_workspace(value)
+        value['tools']['actuals']={'presented_units':0,'accepted_units':0,'rejected_units':None}
+        validate_workspace(value)  # Нулевой знаменатель является допустимыми данными; интерфейс не должен отображать процент.
+        value['tools']['actuals']['rejected_units']=1
+        with self.assertRaisesRegex(ModelError,'не может превышать фактически предъявленное'):
+            validate_workspace(value)
+
+    def test_actual_accepted_and_rejected_sum_must_not_exceed_presented(self):
+        value={'model':BASE,'baseline':BASE,'tools':{'actuals':{'presented_units':8,'accepted_units':6,'rejected_units':2}}}
+        validate_workspace(value)
+        value['tools']['actuals']['rejected_units']=3
+        with self.assertRaisesRegex(ModelError,'сумма фактически принятых и отклонённых'):
+            validate_workspace(value)
+
+    def test_legacy_actual_units_remain_an_actual_acceptance_alias(self):
+        value={'model':BASE,'baseline':BASE,'tools':{'actuals':{'units':3}}}
+        validate_workspace(value)
+        value['tools']['actuals']={'production_fact':3}
+        validate_workspace(value)
+
+    def test_confirmed_fishbone_cause_requires_evidence(self):
+        value={'model':BASE,'baseline':BASE,'tools':{'fishbone':{'люди':[{'text':'Недостаток обучения','status':'verified','evidence':''}]}}}
+        with self.assertRaisesRegex(ModelError,'требуется свидетельство'):
+            validate_workspace(value)
+        value['tools']['fishbone']['люди'][0]['evidence']='Наблюдение мастера'
+        validate_workspace(value)
+
+    def test_tool_text_is_validated_and_legacy_fishbone_is_accepted(self):
+        value={'model':BASE,'baseline':BASE,'tools':{'why':['Наблюдение'],'fishbone':{'люди':'Старое сохранённое значение'}}}
+        validate_workspace(value)
+        value['tools']['why']=['x'*2001]
+        with self.assertRaisesRegex(ModelError,'5 почему'):
+            validate_workspace(value)
 
 if __name__=='__main__':unittest.main()

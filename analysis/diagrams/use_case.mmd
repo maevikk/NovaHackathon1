@@ -1,14 +1,78 @@
 flowchart LR
-    NP[Начальник производства] --> U6([Запустить модель])
-    NP --> U7([Сравнить как есть и как станет])
-    NP --> U8([Посмотреть риск узкого места])
-    AN[Аналитик] --> U1([Авторизоваться])
-    AN --> U2([Просмотреть карту потока])
-    AN --> U3([Изменить операцию только в сценарии])
-    AN --> U4([Импортировать другой процесс])
-    AN --> U5([Экспортировать JSON])
-    MT[Менеджер по труду] --> U10([Увидеть пустые деньги, пока нет ставок])
-    LG[Логист] --> U11([Увидеть партию 2 и неизвестный рейс])
-    QC[Контролёр ОТК] --> U12([Увидеть контрольную операцию 22 с])
-    U6 --> U9([Посмотреть допущение и источник])
-    U7 --> U9
+    ADMIN[Администратор]
+    MANAGER[Руководитель]
+    ANALYST[Аналитик]
+    WORKER[Работник]
+    OBSERVER[Наблюдатель]
+
+    subgraph COMMON[Доступные модули]
+        LOGIN([Войти в систему])
+        KPI([Просмотреть KPI в рамках роли])
+        MAP([Просмотреть карту КПСЦ в рамках роли])
+        DIAG([Просмотреть диагностику и рекомендации])
+        ASSIST([Работать с Анастасией ИИ])
+        COMPARE([Сравнить доступные сценарии])
+        REPORT([Сформировать отчёт])
+    end
+
+    subgraph EDIT[Изменение модели и сценарии]
+        MODEL([Редактировать производственную модель])
+        SCENARIO([Создавать и сохранять сценарии])
+        SENS([Выполнить анализ чувствительности])
+        PROJECT([Создавать и управлять проектами])
+    end
+
+    subgraph ADMINAREA[Администрирование]
+        USERS([Управлять пользователями и ролями])
+        AUDIT([Просматривать журнал действий])
+        PREVIEW([Запускать изолированный ролевой предпросмотр])
+    end
+
+    ADMIN --> LOGIN
+    MANAGER --> LOGIN
+    ANALYST --> LOGIN
+    WORKER --> LOGIN
+    OBSERVER --> LOGIN
+
+    ADMIN --> KPI
+    ADMIN --> MAP
+    ADMIN --> DIAG
+    ADMIN --> ASSIST
+    ADMIN --> COMPARE
+    ADMIN --> REPORT
+    ADMIN --> MODEL
+    ADMIN --> SCENARIO
+    ADMIN --> SENS
+    ADMIN --> PROJECT
+    ADMIN --> USERS
+    ADMIN --> AUDIT
+    ADMIN --> PREVIEW
+
+    MANAGER --> KPI
+    MANAGER --> MAP
+    MANAGER --> DIAG
+    MANAGER --> ASSIST
+    MANAGER --> COMPARE
+    MANAGER --> REPORT
+
+    ANALYST --> KPI
+    ANALYST --> MAP
+    ANALYST --> DIAG
+    ANALYST --> ASSIST
+    ANALYST --> COMPARE
+    ANALYST --> REPORT
+    ANALYST --> MODEL
+    ANALYST --> SCENARIO
+    ANALYST --> SENS
+    ANALYST --> PROJECT
+
+    WORKER --> KPI
+    WORKER --> MAP
+    WORKER --> DIAG
+    WORKER --> ASSIST
+
+    OBSERVER --> KPI
+    OBSERVER --> MAP
+    OBSERVER --> DIAG
+    OBSERVER --> ASSIST
+    OBSERVER --> COMPARE

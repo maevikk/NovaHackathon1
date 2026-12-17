@@ -23,7 +23,7 @@ class EngineTests(unittest.TestCase):
   self.assertEqual(r['potential_bottleneck']['cycle_s'],171)
   self.assertEqual(r['potential_bottleneck']['takt_s'],120)
   self.assertEqual(r['theoretical_critical_path_s'],587)
-  self.assertLessEqual(r['accepted'],MODEL['settings']['target_units'])
+  self.assertLessEqual(r['presented'],MODEL['settings']['target_units'])
   self.assertTrue(r['operations'][7]['risk_above_takt']) if r['operations'][7]['id']=='o8' else self.assertTrue(next(x for x in r['operations'] if x['id']=='o8')['risk_above_takt'])
  def test_reproducible(self):
   self.assertEqual(simulate(MODEL),simulate(copy.deepcopy(MODEL)))
@@ -35,6 +35,36 @@ class EngineTests(unittest.TestCase):
   r=simulate(MODEL)
   self.assertNotIn('measured_wip_units',r)
   self.assertIsNone(r['transport']['measured_route_distance_m'])
+ def test_modelled_presentation_is_not_customer_acceptance(self):
+  r=simulate(MODEL)
+  self.assertIsInstance(r['presented'],int)
+  self.assertNotIn('accepted',r)
+  self.assertNotIn('rejected',r)
+  self.assertFalse(r['customer_acceptance_modelled'])
+  self.assertFalse(r['customer_rejections_modelled'])
+ def test_unfinished_and_internal_scrap_are_not_customer_rejections(self):
+  m=copy.deepcopy(MODEL);next(n for n in m['nodes'] if n['id']=='o8')['cycle_s']=7200
+  r=simulate(m)
+  self.assertGreater(r['released'],r['finished'])
+  self.assertEqual(r['presented'],0)
+  self.assertEqual(r['not_transferred'],r['released'])
+  self.assertNotIn('rejected',r)
+ def test_finished_counts_qc_completion_even_when_model_scraps_product(self):
+  m=copy.deepcopy(MODEL);next(n for n in m['nodes'] if n['kind']=='quality')['defect_pct']=100
+  r=simulate(m)
+  self.assertGreater(r['finished'],0)
+  self.assertEqual(r['presented'],0)
+  self.assertEqual(r['scrap_simulated'],r['finished'])
+  self.assertNotIn('rejected',r)
+ def test_customer_quality_percent_is_not_simulated_without_presented_fact(self):
+  r=simulate(MODEL)
+  self.assertNotIn('quality_pct',r)
+  self.assertNotIn('acceptance_pct',r)
+ def test_wip_counts_parts_in_transit_at_shift_end(self):
+  m=copy.deepcopy(MODEL);m['settings']['travel_s']=1800
+  r=simulate(m)
+  self.assertEqual(r['modelled_wip_units'],10)
+  self.assertIn('перевоз',r['wip_unit_definition'])
  def test_finance_missing_is_null(self):
   r=simulate(MODEL)
   self.assertEqual(r['financial']['status'],'insufficient_data')
@@ -43,17 +73,18 @@ class EngineTests(unittest.TestCase):
   m=copy.deepcopy(MODEL)
   m['settings'].update({'unit_material_cost':1,'unit_sale_price':10,'labor_cost_shift':2,'logistic_cost_shift':1,'overhead_cost_shift':1})
   r=simulate(m)
-  self.assertEqual(r['financial']['profit'],r['accepted']*10-10-2-1-1)
+  self.assertEqual(r['financial']['profit'],r['presented']*10-10-2-1-1)
+  self.assertEqual(r['financial']['revenue_basis'],'modelled_presentations')
  def test_scenario_comparison(self):
   c=copy.deepcopy(MODEL);next(x for x in c['nodes'] if x['id']=='o8')['cycle_s']=120
   output=compare(MODEL,c)
   self.assertEqual(output['baseline']['potential_bottleneck']['cycle_s'],171)
   self.assertEqual(output['scenario']['potential_bottleneck']['cycle_s'],120)
-  self.assertEqual(output['delta']['accepted']['difference'],output['scenario']['accepted']-output['baseline']['accepted'])
+  self.assertEqual(output['delta']['presented']['difference'],output['scenario']['presented']-output['baseline']['presented'])
  def test_extensible_to_generic_example(self):
   g=simulate(GENERIC)
   self.assertEqual(len(g['operations']),3)
-  self.assertTrue(g['accepted']>=0)
+  self.assertTrue(g['presented']>=0)
  def test_transport_policy_can_change(self):
   m=copy.deepcopy(MODEL);m['settings']['transport_policy']='max'
   self.assertNotEqual(simulate(MODEL)['transport']['trips_simulated'],simulate(m)['transport']['trips_simulated'])

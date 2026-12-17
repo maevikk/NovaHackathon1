@@ -1,4 +1,4 @@
-"""Validation, provenance guardrails and graph utilities for PROCESS LAB v4."""
+"""Проверка данных, контроль происхождения показателей и вспомогательные функции для графа PROCESS LAB."""
 from __future__ import annotations
 from collections import defaultdict, deque
 import math
@@ -54,8 +54,8 @@ def validate(model):
         by_id[nid], types[kind] = n, types[kind] + [nid]
     if len(types['source']) != 1 or len(types['customer']) != 1 or len(types['quality']) != 1 or not types['operation']:
         raise ModelError('Требуются один склад-источник, один ОТК, один заказчик и минимум одна операция')
-    # Visual positions are saved independently of the production graph.
-    # Dragging a block must never silently modify an operation or material edge.
+    # Координаты отображения сохраняются отдельно от производственного графа.
+    # Перетаскивание блока не должно незаметно изменять операцию или материальную связь.
     layout=model.get('kpsc_layout',{})
     if not isinstance(layout,dict):raise ModelError('kpsc_layout должен быть объектом')
     for node_id,coords in layout.items():
@@ -67,6 +67,14 @@ def validate(model):
     for edge in edges:
         if not isinstance(edge, dict): raise ModelError('Связь должна быть объектом')
         a, b = edge.get('from'), edge.get('to')
+        verification=edge.get('verification')
+        if verification is not None and verification not in {'documented_control','requires_expert_confirmation','pending_expert_confirmation'}:
+            raise ModelError('Связь: неизвестный статус подтверждения')
+        note=edge.get('verification_note','')
+        if not isinstance(note,str) or len(note)>1000:raise ModelError('Связь: основание подтверждения должно быть текстом до 1000 символов')
+        if verification=='documented_control' and not note.strip():raise ModelError(f'{a} → {b}: для подтверждённой связи укажите проверенное основание')
+        evidence=edge.get('evidence')
+        if evidence is not None and (not isinstance(evidence,str) or len(evidence)>1000):raise ModelError('Связь: некорректные внутренние данные происхождения')
         if a not in by_id or b not in by_id or a == b:
             raise ModelError(f'Некорректная связь {a} → {b}')
         if (a,b) in edge_ids: raise ModelError(f'Повторяющаяся связь {a} → {b}')

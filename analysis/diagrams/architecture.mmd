@@ -1,12 +1,57 @@
 flowchart TB
-    U["Аналитик / руководитель"] --> FE["Адаптивный браузерный frontend: HTML/CSS/JS"]
-    FE -->|"JSON HTTPS только при будущем проде; локально HTTP"| API["Python stdlib HTTP API"]
-    API --> AUTH["Локальная сессия; учебный режим"]
-    API --> VALID["Валидация DAG и чисел"]
-    VALID --> SIM["Детерминированный событийный движок"]
-    SIM --> OUT["Прогноз и источники допущений"]
-    API --> DATA[("JSON демо-моделей")]
-    API -.->|"SQLite — снимок документации, не рабочее хранилище"| SNAP[("venio_stage1.sqlite")]
-    OUT --> FE
-    DATA -.->|"нет ERP/MES/1C"| FUTURE["Будущий импорт фактических данных"]
-    FE -.->|"3D-трек исключён из направления A"| TOUR["Вне объёма"]
+    subgraph ACTORS[Пользовательские роли]
+        ADMIN[Администратор]
+        MANAGER[Руководитель]
+        ANALYST[Аналитик]
+        WORKER[Работник]
+        OBSERVER[Наблюдатель]
+    end
+
+    subgraph FRONTEND[Браузерный интерфейс]
+        FE["HTML / CSS / JavaScript<br/>frontend/index.html · app.js · styles.css"]
+    end
+
+    subgraph BACKEND[Python backend · ThreadingHTTPServer]
+        HTTP["REST API /api/v1/*"]
+        AUTH["Сессия cookie · CSRF · Argon2id"]
+        RBAC["Серверная проверка PERMISSIONS / ROUTE_PERMISSIONS"]
+        PROJECTS["Проекты и рабочее пространство<br/>JSON payload"]
+        VALID["Проверка модели и входных данных"]
+        ENGINE["Расчётный движок<br/>backend/engine.py"]
+        ANALYTICS["Аналитика и экспертные правила<br/>backend/analysis.py"]
+        ASSISTANT["Анастасия ИИ<br/>backend/assistant.py"]
+        TOOLS["Разрешённые read-only tools<br/>валидация аргументов и прав на backend"]
+    end
+
+    SQLITE[("SQLite<br/>users · auth_sessions · audit_log<br/>projects · workspace<br/>assistant_conversations · assistant_messages")]
+    MODELS[("Исходные JSON-модели и схема<br/>data/venio_factory.json<br/>data/generic_example.json<br/>data/schema.json")]
+    OLLAMA["Локальный Ollama API<br/>127.0.0.1:11434"]
+    QWEN["Qwen 3.5<br/>имя задаётся OLLAMA_MODEL"]
+    OPTIONAL["Опциональный совместимый провайдер<br/>только при явном выборе LLM_PROVIDER"]
+    FUTURE["ERP / MES / 1С и телеметрия<br/>не подключены"]
+
+    ADMIN --> FE
+    MANAGER --> FE
+    ANALYST --> FE
+    WORKER --> FE
+    OBSERVER --> FE
+    FE -->|HTTP · same origin · loopback по умолчанию| HTTP
+    HTTP --> AUTH --> RBAC
+    RBAC --> PROJECTS
+    PROJECTS <--> SQLITE
+    MODELS -->|seed и демонстрационный пример при инициализации/просмотре| PROJECTS
+    RBAC --> VALID --> ENGINE --> ANALYTICS
+    RBAC --> ASSISTANT
+    ASSISTANT <--> SQLITE
+    ASSISTANT --> TOOLS
+    TOOLS -->|только разрешённые функции| ENGINE
+    TOOLS --> ANALYTICS
+    TOOLS -->|валидация структуры| VALID
+    ASSISTANT -->|локальный OpenAI-compatible API| OLLAMA --> QWEN
+    ASSISTANT -.->|альтернатива по конфигурации| OPTIONAL
+    FUTURE -.->|источник данных не интегрирован| PROJECTS
+
+    classDef dark fill:#eef1f3,stroke:#64727a,color:#263238
+    classDef local fill:#f4f6f7,stroke:#8b969c,color:#263238
+    class AUTH,RBAC,TOOLS dark
+    class SQLITE,OLLAMA,QWEN,MODELS local

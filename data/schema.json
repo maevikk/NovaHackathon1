@@ -102,10 +102,20 @@
             "type": "string"
           },
           "verification": {
-            "type": "string"
+            "enum": [
+              "documented_control",
+              "requires_expert_confirmation",
+              "pending_expert_confirmation"
+            ]
           },
           "evidence": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Внутренние метаданные происхождения; не предназначены для публичного списка источников."
+          },
+          "verification_note": {
+            "type": "string",
+            "maxLength": 1000
           }
         }
       }
@@ -196,6 +206,30 @@
     },
     "info_flow": {
       "type": "array"
+    },
+    "kpsc_layout": {
+      "type": "object",
+      "description": "Координаты отображения. Не меняют технологические связи.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        },
+        "additionalProperties": false
+      }
     }
   }
 }

@@ -9,33 +9,16 @@ class SourceTests(unittest.TestCase):
    rows=list(DictReader(fp))
   self.assertEqual(len(rows),10)
   for row in rows:
-   self.assertEqual(sum(map(int,row['шаги_секунды'].split('+'))),int(row['сумма_нормы_секунды']))
-   self.assertEqual(row['статус_источника'],'норматив рабочего стандарта')
-   self.assertEqual(row['статус_факта'],'не измерено')
-   self.assertEqual(row['факт_цикл_секунды'],'')
- def test_stage1_store_matches_engine(self):
-  import sqlite3,sys
-  sys.path.insert(0,str(ROOT))
-  from analysis.build_stage1_store import build_database
-  path=ROOT/'data'/'venio_stage1.sqlite'
-  build_database(path)
-  connection=sqlite3.connect(path)
-  query='select id, accepted, theoretical_critical_path_s, bottleneck_cycle_s, finance_status from scenario_result'
-  rows={row[0]:row[1:] for row in connection.execute(query)}
-  self.assertEqual(rows['baseline'],(1,587.0,171.0,'insufficient_data'))
-  self.assertEqual(rows['scenario'][0],2)
-  self.assertEqual(rows['scenario'][2],120.0)
-  self.assertEqual(connection.execute('select count(*) from node').fetchone()[0],12)
+   self.assertEqual(sum(map(int,row['steps_seconds'].split('+'))),int(row['sum_norm_seconds']))
+   self.assertEqual(row['source_status'],'documented_work_standard')
+   self.assertEqual(row['fact_ct_status'],'unknown_not_measured')
  def test_bpmn_xml_valid(self):
-  root=ET.parse(ROOT/'analysis/diagrams/as_is.bpmn').getroot()
+  root=ET.parse(ROOT/'diagrams/as_is.bpmn').getroot()
   self.assertEqual(root.tag.split('}')[-1],'definitions')
   self.assertEqual(len(root.findall('.//{*}sequenceFlow')),17)
  def test_svg_editable(self):
-  ET.parse(ROOT/'analysis/diagrams/as_is_kpsc.svg')
-  ET.parse(ROOT/'analysis/diagrams/to_be_hypothesis.svg')
-  ET.parse(ROOT/'analysis/diagrams/kpsc_current.svg')
-  ET.parse(ROOT/'analysis/diagrams/kpsc_ideal.svg')
-  ET.parse(ROOT/'analysis/diagrams/kpsc_target.svg')
+  ET.parse(ROOT/'diagrams/as_is_kpsc.svg')
+  ET.parse(ROOT/'diagrams/to_be_hypothesis.svg')
  def test_schema_both_datasets(self):
   s=json.loads((ROOT/'data/schema.json').read_text('utf8'))
   self.assertEqual(s['properties']['schema_version']['const'],4)

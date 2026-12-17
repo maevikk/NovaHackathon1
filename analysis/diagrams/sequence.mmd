@@ -1,27 +1,50 @@
 sequenceDiagram
-    actor Analyst as Аналитик
+    actor User as Пользователь
     participant UI as Браузер
-    participant STORE as localStorage браузера
-    participant API as API /backend/server.py
-    participant VAL as Валидатор
-    participant SIM as Расчётный движок
-    Analyst->>UI: Ввести пароль
+    participant API as backend/server.py
+    participant AUTH as auth.py · сессия/RBAC
+    participant DB as SQLite
+    participant CORE as model.py / engine.py / analysis.py
+    participant AST as assistant.py
+    participant LLM as Ollama / Qwen 3.5
+
+    User->>UI: Ввод логина и пароля
     UI->>API: POST /api/v1/login
-    API-->>UI: Cookie сессии
-    UI->>STORE: Прочитать локальную модель и сценарий при открытии
-    STORE-->>UI: Базис, активная модель, параметры и раскладка
-    Analyst->>UI: Запустить расчет
-    UI->>API: POST /api/v1/simulate (модель JSON)
-    API->>VAL: validate(model)
-    alt ошибка модели
-      VAL-->>API: ModelError
-      API-->>UI: HTTP 422 + причина
-      UI-->>Analyst: Корректная ошибка
-    else валидная модель
-      VAL-->>API: DAG / settings
-      API->>SIM: simulate(model)
-      SIM-->>API: Результат + warnings
-      API-->>UI: HTTP 200 JSON
-      UI->>STORE: Сохранить рабочее состояние локально
-      UI-->>Analyst: Dashboard и риски
+    API->>AUTH: authenticate() · Argon2id
+    AUTH->>DB: Чтение users и запись результата входа в audit_log
+    DB-->>AUTH: Учётная запись / результат
+    AUTH->>DB: Создание хеша токена сессии и CSRF
+    API-->>UI: Cookie сессии + CSRF-токен
+
+    opt Расчёт производственной модели
+        User->>UI: Изменить параметры и запустить расчёт
+        UI->>API: POST /api/v1/simulate + cookie + X-CSRF-Token
+        API->>AUTH: Проверка сессии, CSRF и разрешения маршрута
+        API->>CORE: validate(model) → simulate(model)
+        CORE-->>API: Результат модели и предупреждения
+        API-->>UI: HTTP 200 · JSON результата
     end
+
+    opt Запрос Анастасии ИИ
+        User->>UI: Вопрос по текущему проекту
+        UI->>API: POST /api/v1/assistant + cookie + CSRF
+        API->>AUTH: Проверка сессии и use_assistant
+        API->>DB: Получить только историю текущего пользователя/диалога
+        DB-->>AST: Ограниченная история сообщений
+        API->>AST: run_chat(user, workspace, history, question)
+        AST->>AST: Сформировать разрешённый набор tools для роли
+        AST->>LLM: Запрос на локальный API с tools
+        LLM-->>AST: Ответ или tool_call
+        opt Модель запросила аналитический инструмент
+            AST->>AST: Проверить allow-list, JSON-аргументы и серверные права
+            AST->>CORE: Вызвать разрешённую read-only функцию
+            CORE-->>AST: Выборочные модельные данные / диагностика
+            AST->>LLM: Результат инструмента в продолжение диалога
+            LLM-->>AST: Итоговый текстовый ответ
+        end
+        AST->>DB: Сохранить сообщение пользователя и ответ ассистента
+        API-->>UI: Ответ Анастасии ИИ
+    end
+
+    Note over AST,LLM: LLM не имеет прямого доступа к SQLite, SQL или файловой системе.
+    Note over AUTH,DB: Роль берётся из серверной сессии; изменения требуют отдельного API и проверки прав.

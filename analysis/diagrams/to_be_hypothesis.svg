@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2250" height="940" viewBox="0 0 2250 940" role="img" aria-label="КПСЦ фабрики процессов">
 <defs><marker id="mat" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L8 3L0 6" fill="none" stroke="#71829d" stroke-width="1.6"/></marker><marker id="info" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L8 3L0 6" fill="none" stroke="#4b96a9" stroke-width="1.6"/></marker><pattern id="hatched" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="8" stroke="#d2ab73" stroke-width="2"/></pattern></defs>
 <rect width="2250" height="940" fill="#f9fbfe"/><rect x="35" y="35" width="2180" height="865" rx="18" fill="#fff" stroke="#dbe4f2"/>
-<text x="70" y="87" fill="#1a2e4d" font-weight="800" font-size="28">PROCESS LAB · КПСЦ целевое состояние — гипотеза</text>
+<text x="70" y="87" fill="#1a2e4d" font-weight="800" font-size="28">PROCESS LAB · Сохранённое целевое состояние — H-01 (гипотеза)</text>
 <text x="70" y="119" fill="#71819b" font-size="15">Продукт: пульт управления регулятора давления газа · МУ-17-2023 · CTн из рабочих стандартов</text>
 <rect x="65" y="150" width="440" height="74" rx="10" fill="#eaf6fa" stroke="#8dc5d2"/>
 <text x="85" y="176" font-size="15" fill="#377c8a" font-weight="700">Информационный поток</text>
@@ -13,7 +13,7 @@
 <text x="141" y="426" text-anchor="middle" font-size="12" fill="#344764">деталей</text>
 <rect x="75" y="506" width="167" height="57" rx="9" fill="#eff5fd" stroke="#a0b5d0"/>
 <text x="159" y="530" text-anchor="middle" font-size="13" fill="#48617d">Логист</text>
-<text x="159" y="550" text-anchor="middle" font-size="12" fill="#7891af">партия: 2 шт</text>
+<text x="159" y="550" text-anchor="middle" font-size="12" fill="#7891af">партия: 1 шт · H-01</text>
 <path d="M145 470 V505" stroke="#849ab5" stroke-width="2" marker-end="url(#mat)"/>
 <path d="M245 535 C390 535 450 685 1050 685" fill="none" stroke="#a7b8d3" stroke-width="2" marker-end="url(#mat)"/>
 <text x="610" y="705" fill="#8191ae" font-size="14">Комплектация на РМ 1–9; фактические рейсы и расстояния не измерены</text>
@@ -48,8 +48,8 @@
 <rect x="1300" y="410" width="178" height="82" rx="9" fill="#fff7eb" stroke="#c88b4e" stroke-width="2"/>
 <text x="1312" y="431" font-size="14" font-weight="800" fill="#405577">O8</text>
 <text x="1312" y="453" font-size="14" fill="#243953">6 болтов</text>
-<text x="1312" y="479" font-size="14" fill="#bc804b">CTн = 120 с</text>
-<rect x="1385" y="384" width="93" height="22" rx="5" fill="#fff0d9"/><text x="1392" y="399" font-size="12" fill="#ab6c33">Гипотеза</text>
+<text x="1312" y="479" font-size="14" fill="#bc804b">CTн = 171 с</text>
+<rect x="1385" y="384" width="93" height="22" rx="5" fill="#fff0d9"/><text x="1392" y="399" font-size="12" fill="#ab6c33">Риск такта</text>
 <rect x="1540" y="410" width="178" height="82" rx="9" fill="#f7f9fe" stroke="#7b8cad" stroke-width="2"/>
 <text x="1552" y="431" font-size="14" font-weight="800" fill="#405577">O9</text>
 <text x="1552" y="453" font-size="14" fill="#243953">Штуцеры / патрубок</text>
@@ -73,6 +73,6 @@
 <path d="M740 774 c0 -21 10 -31 23 -31 s23 10 23 31" fill="url(#hatched)" stroke="#c7a374" stroke-width="2"/>
 <text x="798" y="763" font-size="14" fill="#93784d">НЗП: ? шт (нет измерений)</text>
 <rect x="70" y="807" width="2110" height="62" rx="10" fill="#fff8ed" stroke="#efdcb8"/>
-<text x="90" y="830" font-size="14" fill="#846845" font-weight="700">Важно: межоперационный маршрут пунктиром — предположение по стандартам. Стрелки не являются замеренным маршрутом логиста.</text>
-<text x="90" y="853" font-size="14" fill="#846845">Такт: 120 с/шт · ВПП фактическое: нет данных · Ожидание: нет данных · Циклы: только нормативы рабочих стандартов.</text>
+<text x="90" y="830" font-size="14" fill="#846845" font-weight="700">H-01 меняет только транспортную партию 2 → 1; цикл O8 остаётся 171 с. Это сохранённая модельная гипотеза, а не достигнутый производственный эффект.</text>
+<text x="90" y="853" font-size="14" fill="#846845">Межоперационный маршрут пунктиром — предположение; рейсы и ожидание не измерены. Такт: 120 с/шт · ВПП фактическое: нет данных · Циклы: нормативы рабочих стандартов.</text>
 </svg>
